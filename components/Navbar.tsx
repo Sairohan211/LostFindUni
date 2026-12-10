@@ -127,12 +127,12 @@ export function Navbar({
           })}
         </nav>
 
-        {/* Desktop right controls */}
-        <div className="hidden items-center gap-3 md:flex">
+        {/* Right controls: single NotificationBell instance across desktop & mobile */}
+        <div className="flex items-center gap-2 md:gap-3">
           <NotificationBell userId={userId} />
 
-          {/* User menu */}
-          <div ref={userMenuRef} className="relative">
+          {/* Desktop user menu */}
+          <div ref={userMenuRef} className="relative hidden md:block">
             <button
               ref={userButtonRef}
               type="button"
@@ -188,18 +188,14 @@ export function Navbar({
               </div>
             ) : null}
           </div>
-        </div>
 
-        {/* Mobile controls */}
-        <div className="flex items-center gap-2 md:hidden">
-          <NotificationBell userId={userId} />
-
+          {/* Mobile hamburger toggle */}
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label="Toggle navigation menu"
-            className="flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600"
+            className="flex h-11 w-11 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-600 md:hidden"
           >
             {mobileOpen ? (
               <svg

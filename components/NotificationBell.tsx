@@ -76,49 +76,62 @@ export function NotificationBell({ userId }: NotificationBellProps) {
   // Load latest 10 notifications and subscribe to live Realtime inserts
   useEffect(() => {
     let active = true;
-    const supabase = createClient();
+    let supabase: ReturnType<typeof createClient> | null = null;
+    let channel: ReturnType<ReturnType<typeof createClient>["channel"]> | null =
+      null;
 
-    async function fetchLatest() {
-      const { data, error } = await supabase
-        .from("notifications")
-        .select("id, user_id, message, match_id, read, created_at")
-        .eq("user_id", userId)
-        .order("created_at", { ascending: false })
-        .limit(10);
+    async function initNotifications() {
+      try {
+        supabase = createClient();
 
-      if (!active) return;
-      if (!error && data) {
-        setNotifications(data as NotificationRow[]);
+        const { data, error } = await supabase
+          .from("notifications")
+          .select("id, user_id, message, match_id, read, created_at")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false })
+          .limit(10);
+
+        if (!active) return;
+        if (!error && data) {
+          setNotifications(data as NotificationRow[]);
+        }
+
+        channel = supabase
+          .channel(`notifications:${userId}`)
+          .on(
+            "postgres_changes",
+            {
+              event: "INSERT",
+              schema: "public",
+              table: "notifications",
+              filter: `user_id=eq.${userId}`,
+            },
+            (payload) => {
+              const inserted = payload.new as NotificationRow;
+              setNotifications((prev) => {
+                if (prev.some((n) => n.id === inserted.id)) return prev;
+                return [inserted, ...prev].slice(0, 10);
+              });
+              setNowMs(Date.now());
+            }
+          )
+          .subscribe();
+      } catch {
+        // Ignore browser Realtime/network failures cleanly
+      } finally {
+        if (active) {
+          setLoading(false);
+        }
       }
-      setLoading(false);
     }
 
-    fetchLatest();
-
-    const channel = supabase
-      .channel(`notifications:${userId}`)
-      .on(
-        "postgres_changes",
-        {
-          event: "INSERT",
-          schema: "public",
-          table: "notifications",
-          filter: `user_id=eq.${userId}`,
-        },
-        (payload) => {
-          const inserted = payload.new as NotificationRow;
-          setNotifications((prev) => {
-            if (prev.some((n) => n.id === inserted.id)) return prev;
-            return [inserted, ...prev].slice(0, 10);
-          });
-          setNowMs(Date.now());
-        }
-      )
-      .subscribe();
+    void initNotifications();
 
     return () => {
       active = false;
-      void supabase.removeChannel(channel);
+      if (supabase && channel) {
+        void supabase.removeChannel(channel);
+      }
     };
   }, [userId]);
 

@@ -4,7 +4,7 @@ import { hasPublicEnv } from "@/lib/env";
 
 /**
  * Server wrapper that reads the verified Supabase user and profile name
- * inside a Suspense boundary (required when cacheComponents is enabled).
+ * to render the application navbar cleanly with the page HTML.
  */
 export async function AppHeader() {
   if (!hasPublicEnv()) {

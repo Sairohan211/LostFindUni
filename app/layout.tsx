@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { Suspense } from "react";
 import { AppHeader } from "@/components/AppHeader";
 import "./globals.css";
 
@@ -19,9 +18,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           Skip to content
         </a>
-        <Suspense fallback={null}>
-          <AppHeader />
-        </Suspense>
+        <AppHeader />
         <div id="main-content" className="flex-1">
           {children}
         </div>
