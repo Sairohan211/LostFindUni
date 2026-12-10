@@ -84,3 +84,40 @@ Agents are simple server functions with distinct prompts, logging every action t
 5. **Voice & Multilingual Input**:
    - Include a manual language selector (`English`, `Hindi`, `Telugu`) and a text fallback that always works.
    - Show the voice button only if the browser supports `SpeechRecognition`.
+
+## Quality Bar (the project is assessed on these five areas)
+
+1. **Code quality**
+   - TypeScript strict mode, no `any`, no unused code, no commented-out code.
+   - Small focused modules. Shared constants live in `lib/config.ts`. No magic numbers.
+   - Validate every external input (request bodies, Gemini output, env vars) with `zod`. Add `lib/env.ts` that validates required env vars at startup.
+   - One consistent API error shape: `{ error: { code, message } }`, with correct HTTP status codes.
+   - Short comments that explain WHY. JSDoc on exported functions.
+   - ESLint and `tsc` must pass with zero warnings.
+
+2. **Efficiency**
+   - Select only the columns needed. No N+1 queries (batch with `in()` or joins). Use `Promise.all` for independent calls.
+   - Limit Gemini calls: skip re-analysis when data exists, cap re-rank size, use text-only calls where images are not needed, retry only once.
+   - Server components by default. Load Leaflet and Recharts with `next/dynamic`. Use `next/image` where possible. Paginate lists (page size `20`).
+   - Add database indexes for every column used in filters and joins (`items` `status`/`type`/`user_id`, `matches` `lost_id`/`found_id`, `agent_logs` `case_id`, `notifications` `user_id`).
+
+3. **Accessibility (target WCAG 2.2 AA)**
+   - Semantic HTML landmarks (`header`, `nav`, `main`), a `"Skip to content"` link, one `h1` per page, logical heading order.
+   - Every input has a visible label. Errors are linked with `aria-describedby` and announced via `role="alert"`. Status changes, notifications, and live timeline updates use `aria-live="polite"`.
+   - Full keyboard operation with a visible focus ring. The dropdowns (notification bell, user menu) close on `Escape` and manage focus. The map has a text alternative: the coordinates are editable as text and the GPS button works without dragging.
+   - Never use color alone to convey status (always add text or an icon). Contrast of at least `4.5:1`. Alt text on every meaningful image. Respect `prefers-reduced-motion`. Touch targets of at least `44px`.
+
+4. **Security (and security testing)**
+   - RLS on every table, owner checks in every route, service-role key and Gemini key server-side only.
+   - Rate limit all API routes per user (simple in-memory limiter in `lib/rateLimit.ts` is acceptable, documented as a limitation).
+   - Security headers in `next.config` (`Content-Security-Policy`, `X-Content-Type-Options`, `X-Frame-Options` or `frame-ancestors`, `Referrer-Policy`, `Permissions-Policy` allowing camera, microphone, and geolocation for `self` only).
+   - Treat all user text as untrusted before sending it to Gemini (prompt injection defense). Never log secrets, image data, or answers. Generic error messages.
+   - Hash one-time tokens. Use short signed URL expiry. Never use `dangerouslySetInnerHTML`.
+   - Run `npm audit` and report the result.
+   - Add automated security tests (see Testing).
+
+5. **Testing and problem statement alignment**
+   - Use Vitest. Unit tests for: haversine distance, score combination and thresholds, attribute scoring, redaction box conversion, `zod` schemas, rate limiter, trust score rules.
+   - Security tests: a SQL test script in `/supabase/tests` that proves RLS (user B cannot read user A's `item_secrets` or private images), plus route tests for unauthenticated and wrong-owner requests returning `401`/`403`/`404`.
+   - `README` contains a `"Requirement mapping"` table: each phrase of the problem statement (analyses images, descriptions, timestamps, locations; autonomously identifies matches; verifies ownership through questions; notifies users; coordinated agentic workflow) mapped to the feature and the file that implements it.
+   - `npm test` must be a documented script.

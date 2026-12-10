@@ -1,41 +1,31 @@
 import "server-only";
 
 import { GoogleGenAI } from "@google/genai";
+import { getServerEnv } from "@/lib/env";
 
 /** Target vector dimension matching the Postgres pgvector column `vector(768)`. */
 export const GEMINI_EMBEDDING_DIMENSIONS = 768;
 
 /**
- * Reads a required server environment variable or throws an explicit error.
- */
-function requireEnv(name: string): string {
-  const value = process.env[name]?.trim();
-  if (!value) {
-    throw new Error(`Missing required environment variable: ${name}`);
-  }
-  return value;
-}
-
-/**
  * Returns a configured server-only GoogleGenAI client.
  */
 export function getGeminiClient(): GoogleGenAI {
-  const apiKey = requireEnv("GEMINI_API_KEY");
-  return new GoogleGenAI({ apiKey });
+  const { GEMINI_API_KEY } = getServerEnv();
+  return new GoogleGenAI({ apiKey: GEMINI_API_KEY });
 }
 
 /**
  * Returns the configured Gemini vision/reasoning model ID from GEMINI_VISION_MODEL.
  */
 export function getGeminiVisionModel(): string {
-  return requireEnv("GEMINI_VISION_MODEL");
+  return getServerEnv().GEMINI_VISION_MODEL;
 }
 
 /**
  * Returns the configured Gemini embedding model ID from GEMINI_EMBEDDING_MODEL.
  */
 export function getGeminiEmbeddingModel(): string {
-  return requireEnv("GEMINI_EMBEDDING_MODEL");
+  return getServerEnv().GEMINI_EMBEDDING_MODEL;
 }
 
 /**
