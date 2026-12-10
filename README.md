@@ -87,6 +87,7 @@ stateDiagram-v2
    2. `supabase/migrations/0002_owner_delete_rollback_policies.sql`
    3. `supabase/migrations/0003_handover.sql`
    4. `supabase/migrations/0004_indexes_stats.sql`
+   5. `supabase/migrations/0005_grants.sql`
 4. **Optional — seed demo data** (populates 3 demo accounts and 20 sample items around `DEFAULT_MAP_CENTER`, excluding the live hero demo pair):
    ```bash
    npm run seed
