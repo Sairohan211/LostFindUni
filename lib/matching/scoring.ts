@@ -23,10 +23,79 @@ export function clamp(value: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, value));
 }
 
+const CATEGORY_SYNONYMS: Record<string, string> = {
+  phone: "phone",
+  smartphone: "phone",
+  mobile: "phone",
+  "mobile phone": "phone",
+  "cell phone": "phone",
+  cellphone: "phone",
+  handset: "phone",
+  iphone: "phone",
+  "android phone": "phone",
+  wallet: "wallet",
+  purse: "wallet",
+  cardholder: "wallet",
+  "card holder": "wallet",
+  bag: "bag",
+  backpack: "bag",
+  rucksack: "bag",
+  handbag: "bag",
+  tote: "bag",
+  "tote bag": "bag",
+  "school bag": "bag",
+  "laptop bag": "bag",
+  satchel: "bag",
+  laptop: "laptop",
+  notebook: "laptop",
+  macbook: "laptop",
+  chromebook: "laptop",
+  audio: "audio",
+  earbuds: "audio",
+  earphones: "audio",
+  headphones: "audio",
+  airpods: "audio",
+  headset: "audio",
+  keys: "keys",
+  key: "keys",
+  keychain: "keys",
+  keyfob: "keys",
+  bottle: "bottle",
+  "water bottle": "bottle",
+  flask: "bottle",
+  thermos: "bottle",
+  glasses: "eyewear",
+  sunglasses: "eyewear",
+  spectacles: "eyewear",
+  eyeglasses: "eyewear",
+  eyewear: "eyewear",
+  watch: "watch",
+  smartwatch: "watch",
+  wristwatch: "watch",
+  "id card": "id_card",
+  "student id": "id_card",
+  badge: "id_card",
+  charger: "charger",
+  "power bank": "charger",
+  powerbank: "charger",
+  adapter: "charger",
+};
+
 export function normalizeText(value: unknown): string | null {
   if (typeof value !== "string") return null;
   const trimmed = value.trim().toLowerCase();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+/**
+ * Maps common category synonyms (e.g. "smartphone", "mobile phone" -> "phone")
+ * so hard category filtering does not drop equivalent items.
+ */
+export function canonicalizeCategory(value: unknown): string | null {
+  const normalized = normalizeText(value);
+  if (!normalized) return null;
+  const spaced = normalized.replace(/[_-]+/g, " ").replace(/\s+/g, " ").trim();
+  return CATEGORY_SYNONYMS[spaced] ?? spaced;
 }
 
 function normalizeMarks(value: unknown): string[] {
@@ -76,7 +145,19 @@ export function computeAttributesScore(
     const valB = normalizeText(b[field]);
     if (valA && valB) {
       count += 1;
-      total += valA === valB ? 1 : 0;
+      if (valA === valB) {
+        total += 1;
+      } else {
+        const tokensA = new Set(
+          valA.split(/[^a-z0-9]+/).filter((t) => t.length > 1)
+        );
+        const tokensB = new Set(
+          valB.split(/[^a-z0-9]+/).filter((t) => t.length > 1)
+        );
+        const overlap = [...tokensA].filter((t) => tokensB.has(t)).length;
+        const union = new Set([...tokensA, ...tokensB]).size;
+        total += overlap > 0 && union > 0 ? overlap / union : 0;
+      }
     }
   }
 

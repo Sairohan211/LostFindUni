@@ -13,12 +13,12 @@ import { getGeminiClient, getGeminiVisionModel } from "@/lib/gemini";
 import { haversineKm } from "@/lib/geo";
 import {
   applyRerankAdjustment,
+  canonicalizeCategory,
   clamp,
   combineWeightedScore,
   computeAttributesScore,
   computeLocationScore,
   computeTimeMetrics,
-  normalizeText,
   type ComparableAttributes,
 } from "@/lib/matching/scoring";
 import { createAdminClient } from "@/lib/supabase/server";
@@ -315,15 +315,15 @@ export async function runMatching(
 
   // c. Hard filters + d. Deterministic scoring
   const scored: ScoredCandidate[] = [];
-  const sourceCategory = normalizeText(sourceItem.category);
+  const sourceCategory = canonicalizeCategory(sourceItem.category);
 
   for (const candidate of candidates) {
     if (candidate.is_sensitive) {
       continue;
     }
 
-    // Category filter: equal (case-insensitive) or either side null
-    const candidateCategory = normalizeText(candidate.category);
+    // Category filter: canonical equality (e.g. smartphone === phone) or either side null
+    const candidateCategory = canonicalizeCategory(candidate.category);
     if (sourceCategory && candidateCategory && sourceCategory !== candidateCategory) {
       continue;
     }

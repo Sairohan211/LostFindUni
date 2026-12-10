@@ -1,5 +1,6 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 
@@ -98,6 +99,7 @@ export function CaseTimeline({
   escalationReason,
   initialLogs,
 }: CaseTimelineProps) {
+  const router = useRouter();
   const [realtimeLogs, setRealtimeLogs] = useState<TimelineLogItem[]>([]);
 
   // Subscribe to live agent_logs inserts for this case_id (never render raw output jsonb)
@@ -133,6 +135,15 @@ export function CaseTimeline({
             if (prev.some((item) => item.id === nextEntry.id)) return prev;
             return [...prev, nextEntry];
           });
+
+          if (
+            (row.agent === "matching" &&
+              (row.action === "completed" || row.action === "owner_claimed")) ||
+            row.agent === "verification" ||
+            row.agent === "handover"
+          ) {
+            router.refresh();
+          }
         }
       )
       .subscribe();
@@ -140,7 +151,7 @@ export function CaseTimeline({
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [caseId]);
+  }, [caseId, router]);
 
   const seenIds = new Set<string>();
   const logs: TimelineLogItem[] = [];

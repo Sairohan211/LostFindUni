@@ -68,7 +68,8 @@ const intakeResponseSchema: Schema = {
     category: {
       type: Type.STRING,
       nullable: true,
-      description: "Concise English item category (e.g. backpack, phone, wallet, id_card, keys), or null if unclear.",
+      description:
+        "Concise canonical English item category (prefer: phone, wallet, bag, laptop, keys, bottle, audio, watch, eyewear, charger, id_card, other), or null if unclear.",
     },
     brand: {
       type: Type.STRING,
@@ -548,7 +549,9 @@ export async function POST(request: Request) {
     let fallbackEmbedded = false;
     if (item.description) {
       try {
-        const fallbackVector = await embedText(item.description);
+        const fallbackVector = await withSingleRetry(() =>
+          embedText(item.description ?? "lost and found item")
+        );
         const { error: fallbackUpdateError } = await admin
           .from("items")
           .update({ embedding: formatVector(fallbackVector) })

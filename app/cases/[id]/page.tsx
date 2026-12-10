@@ -12,6 +12,7 @@ import {
   type MatchBreakdown,
   type MatchReviewItem,
 } from "@/components/MatchReviewList";
+import { ScanMatchesButton } from "@/components/ScanMatchesButton";
 import { PUBLIC_SIGNED_URL_TTL_SECONDS } from "@/lib/config";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 
@@ -417,6 +418,11 @@ async function CaseDetailContent({
                 </p>
                 <p className="mt-1 text-sm text-slate-800">{privateNoteText}</p>
               </div>
+            ) : null}
+
+            {(item.status === "reported" || item.status === "matched") &&
+            !item.is_sensitive ? (
+              <ScanMatchesButton itemId={item.id} />
             ) : null}
           </div>
         </div>

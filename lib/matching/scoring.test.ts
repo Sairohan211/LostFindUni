@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyRerankAdjustment,
+  canonicalizeCategory,
   classifyMatchScore,
   combineWeightedScore,
   computeAttributesScore,
@@ -90,5 +91,19 @@ describe("matching scoring helpers", () => {
       }
     );
     expect(after24h.timeScore).toBeCloseTo(0.5, 5);
+  });
+
+  it("canonicalizes synonymous categories and gives partial token overlap credit", () => {
+    expect(canonicalizeCategory("Smartphone")).toBe("phone");
+    expect(canonicalizeCategory("mobile_phone")).toBe("phone");
+    expect(canonicalizeCategory("Backpack")).toBe("bag");
+    expect(canonicalizeCategory(null)).toBeNull();
+
+    expect(
+      computeAttributesScore(
+        { brand: "Vivo", color: "Navy Blue" },
+        { brand: "Vivo", color: "Blue" }
+      )
+    ).toBe(0.75);
   });
 });
