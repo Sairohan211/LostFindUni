@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
 
 export type AuthActionState = {
   error?: string;
@@ -59,8 +59,9 @@ export async function loginAction(
 }
 
 /**
- * Registers a new user with email, password, and full_name user metadata.
- * The Postgres trigger `on_auth_user_created` creates the profiles row automatically.
+ * Registers a new user with email, password, and full_name user metadata,
+ * auto-confirming email on the server and signing them in directly without
+ * requiring an email verification link.
  */
 export async function signupAction(
   _prevState: AuthActionState,
@@ -78,26 +79,28 @@ export async function signupAction(
     };
   }
 
-  const supabase = await createClient();
-  const { data, error } = await supabase.auth.signUp({
+  const admin = createAdminClient();
+  const { error: createError } = await admin.auth.admin.createUser({
     email: parsed.data.email,
     password: parsed.data.password,
-    options: {
-      data: {
-        full_name: parsed.data.fullName,
-      },
+    email_confirm: true,
+    user_metadata: {
+      full_name: parsed.data.fullName,
     },
   });
 
-  if (error) {
-    return { error: error.message };
+  if (createError) {
+    return { error: createError.message };
   }
 
-  if (!data.session) {
-    return {
-      message:
-        "Account created! Please check your email to confirm your address before signing in.",
-    };
+  const supabase = await createClient();
+  const { error: signInError } = await supabase.auth.signInWithPassword({
+    email: parsed.data.email,
+    password: parsed.data.password,
+  });
+
+  if (signInError) {
+    return { error: signInError.message };
   }
 
   redirect("/");
