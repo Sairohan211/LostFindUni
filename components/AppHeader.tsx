@@ -11,35 +11,52 @@ export async function AppHeader() {
     return null;
   }
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let headerUser: {
+    userId: string;
+    userName: string;
+    userEmail: string;
+    isAdmin: boolean;
+  } | null = null;
 
-  if (!user) {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (user) {
+      const { data: profile } = await supabase
+        .from("profiles")
+        .select("full_name, role")
+        .eq("id", user.id)
+        .maybeSingle();
+
+      const metadataName =
+        typeof user.user_metadata?.full_name === "string"
+          ? user.user_metadata.full_name
+          : "";
+
+      headerUser = {
+        userId: user.id,
+        userName: profile?.full_name || metadataName || user.email || "User",
+        userEmail: user.email ?? "",
+        isAdmin: profile?.role === "admin",
+      };
+    }
+  } catch {
+    headerUser = null;
+  }
+
+  if (!headerUser) {
     return null;
   }
 
-  const { data: profile } = await supabase
-    .from("profiles")
-    .select("full_name, role")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  const metadataName =
-    typeof user.user_metadata?.full_name === "string"
-      ? user.user_metadata.full_name
-      : "";
-
-  const userName = profile?.full_name || metadataName || user.email || "User";
-  const isAdmin = profile?.role === "admin";
-
   return (
     <Navbar
-      userId={user.id}
-      userName={userName}
-      userEmail={user.email ?? ""}
-      isAdmin={isAdmin}
+      userId={headerUser.userId}
+      userName={headerUser.userName}
+      userEmail={headerUser.userEmail}
+      isAdmin={headerUser.isAdmin}
     />
   );
 }

@@ -56,9 +56,13 @@ export async function proxy(request: NextRequest) {
   );
 
   // Always verify the user with Supabase Auth server via getUser(), never getSession()
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  let user: { id: string } | null = null;
+  try {
+    const { data } = await supabase.auth.getUser();
+    user = data.user;
+  } catch {
+    user = null;
+  }
 
   if (!user && !isPublicAuthRoute && !isPublicApiRoute) {
     const loginUrl = request.nextUrl.clone();

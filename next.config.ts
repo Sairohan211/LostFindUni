@@ -38,7 +38,8 @@ const contentSecurityPolicy = [
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",
-  "frame-ancestors 'none'",
+  // Allow self, Vercel dashboard previews, and local/IDE preview webviews while blocking arbitrary sites
+  "frame-ancestors 'self' https://vercel.com https://*.vercel.app http://localhost:* http://127.0.0.1:* vscode-webview:",
 ].join("; ");
 
 const nextConfig: NextConfig = {
@@ -73,10 +74,6 @@ const nextConfig: NextConfig = {
           {
             key: "X-Content-Type-Options",
             value: "nosniff",
-          },
-          {
-            key: "X-Frame-Options",
-            value: "DENY",
           },
           {
             key: "Referrer-Policy",
