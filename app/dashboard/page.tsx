@@ -1,4 +1,4 @@
-import { cacheLife } from "next/cache";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -6,18 +6,35 @@ import { DashboardVisuals } from "@/components/DashboardVisuals";
 import { dashboardStatsSchema, type DashboardStats } from "@/lib/dashboard";
 import { createClient } from "@/lib/supabase/server";
 
-async function getCachedDashboardStats(): Promise<DashboardStats | null> {
-  "use cache: private";
-  cacheLife({ stale: 60, revalidate: 60, expire: 300 });
+const DASHBOARD_CACHE_TTL_MS = 60_000;
 
-  const supabase = await createClient();
+let cachedDashboardStats: {
+  data: DashboardStats;
+  expiresAt: number;
+} | null = null;
+
+async function getCachedDashboardStats(
+  supabase: SupabaseClient
+): Promise<DashboardStats | null> {
+  if (cachedDashboardStats && Date.now() < cachedDashboardStats.expiresAt) {
+    return cachedDashboardStats.data;
+  }
+
   const { data, error } = await supabase.rpc("dashboard_stats");
   if (error || !data) {
     return null;
   }
 
   const parsed = dashboardStatsSchema.safeParse(data);
-  return parsed.success ? parsed.data : null;
+  if (!parsed.success) {
+    return null;
+  }
+
+  cachedDashboardStats = {
+    data: parsed.data,
+    expiresAt: Date.now() + DASHBOARD_CACHE_TTL_MS,
+  };
+  return parsed.data;
 }
 
 async function DashboardContent() {
@@ -30,7 +47,7 @@ async function DashboardContent() {
     redirect("/login");
   }
 
-  const stats = await getCachedDashboardStats();
+  const stats = await getCachedDashboardStats(supabase);
 
   if (!stats || stats.total_reports === 0) {
     return (

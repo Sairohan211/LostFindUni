@@ -129,7 +129,7 @@ Validated via `zod` in [lib/env.ts](lib/env.ts):
 - **Prompt Injection Defense**: Untrusted user descriptions and private notes are wrapped inside explicit XML boundary tags (`<untrusted_user_description>`, `<untrusted_items_data>`) with instructions ignoring embedded directives.
 - **Hashed One-Time Handover Codes**: Plaintext 12-character Crockford Base32 tokens are returned once and never stored or logged; only SHA-256 digests are persisted and validated with an atomic `status = 'pending'` update.
 - **Rate Limiting & Security Headers**: `lib/rateLimit.ts` enforces per-user, per-route rate limits (`5/min` on handover confirm, `10/min` on AI routes, `30/min` on general routes). `next.config.ts` sets `Content-Security-Policy` (including a `frame-ancestors` allowlist for `'self'`, Vercel previews, and local/IDE webviews), `X-Content-Type-Options: nosniff`, `Referrer-Policy`, and `Permissions-Policy`.
-  - *CSP Trade-off*: `script-src` and `style-src` allow `'unsafe-inline'` so Next.js 16 `cacheComponents` static-shell prerendering works without forcing every page dynamic for per-request nonces.
+  - *CSP Trade-off*: `script-src` and `style-src` allow `'unsafe-inline'` so Next.js 16 hydration scripts and Leaflet/Recharts inline styles load without per-request nonces.
 - **Human Escalation & Honest Limits**: Sensitive items with missing bounding boxes or redaction confidence `< 0.6` automatically skip public image creation and enter `escalated` status for `/admin` review. Gemini vision bounding-box detection is not infallible, and the in-memory rate limiter operates per serverless instance.
 
 ## Accessibility
@@ -159,7 +159,7 @@ Targets **WCAG 2.2 AA**: semantic landmarks (`header`, `nav`, `main`), `"Skip to
 - **Verification Agent & Q&A Screen**: Intake generates and stores `hidden_details` questions/boxes and `/api/matches/[id]/respond` supports claiming, but the interactive Verification Agent scoring route and claimant `/cases/[id]/verify/[matchId]` page are not yet implemented.
 - **In-Memory Rate Limiter**: `lib/rateLimit.ts` uses process memory per instance; multi-instance production deployments would need Redis/Upstash for global rate-limit enforcement.
 - **Web Speech API**: Voice dictation button renders only in browsers supporting `SpeechRecognition` / `webkitSpeechRecognition` (primarily Chromium).
-- **CSP `'unsafe-inline'`**: Used to stay compatible with Next.js 16 `cacheComponents` static-shell prerendering.
+- **CSP `'unsafe-inline'`**: Used to keep Next.js hydration scripts and dynamic Leaflet/Recharts styles working without nonce rewrites.
 
 ## Roadmap
 - Add the **Verification Agent** (`/api/agents/verification` + `/cases/[id]/verify/[matchId]`) to score claimant answers against `item_secrets.hidden_details` and enforce failed-verification & spam-claim `trust_score` penalties automatically.
